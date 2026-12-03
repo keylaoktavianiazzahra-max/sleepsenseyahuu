@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a24">
+<title>SleepSense</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--W:clamp(150px,44vw,230px);--k:1}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#050a24;overflow:hidden}
+.stage{position:fixed;inset:0;overflow:hidden;transition:opacity .9s ease;
+  background:linear-gradient(180deg,#040820 0%,#0a1240 42%,#161b57 68%,#252468 100%)}
+.stage.leave{opacity:0}
+.stars{position:absolute;inset:0;opacity:0;transition:opacity 2.4s ease}
+.stage.s0 .stars{opacity:1}
+.star{position:absolute;border-radius:50%;background:#eef0ff;opacity:.25;
+  animation:tw var(--d) ease-in-out infinite alternate;animation-delay:var(--dl)}
+@keyframes tw{to{opacity:.95}}
+
+/* Bulan */
+.moon{position:absolute;left:50%;top:50%;width:var(--W);height:var(--W);margin:calc(var(--W)/-2) 0 0 calc(var(--W)/-2);
+  transition:transform calc(3s*var(--k)) cubic-bezier(.45,.05,.2,1)}
+.s5 .moon{transform:translateY(-22dvh)}
+.orbit{position:absolute;left:50%;top:50%;width:200%;aspect-ratio:1;translate:-50% -50%;opacity:0;
+  transition:opacity calc(1.6s*var(--k)) ease}
+.s3 .orbit{opacity:1}
+.orbit svg{display:block;width:100%;height:100%;overflow:visible}
+.disc{position:absolute;inset:0;opacity:0;transform:scale(.12);
+  transition:opacity calc(1.2s*var(--k)) ease,transform calc(2.6s*var(--k)) cubic-bezier(.25,.1,.2,1)}
+.s1 .disc{opacity:1}
+.s2 .disc{transform:scale(1)}
+.halo{position:absolute;inset:-60%;background:radial-gradient(circle,rgba(255,232,175,.22),rgba(150,130,240,.1) 40%,transparent 66%)}
+.disc svg{position:relative;display:block;width:100%;height:100%;filter:drop-shadow(0 0 16px rgba(255,228,170,.4))}
+
+/* Laut */
+.sea{position:absolute;left:0;right:0;bottom:0;height:44dvh;opacity:0;transform:translateY(105%);
+  transition:transform calc(2.6s*var(--k)) cubic-bezier(.3,.1,.2,1),opacity calc(1.8s*var(--k)) ease}
+.s6 .sea{opacity:1;transform:translateY(0)}
+.w{position:absolute;left:0;bottom:-14px;width:200%;display:flex;flex-direction:column;
+  animation-name:drift,bob;animation-duration:var(--dr),var(--bo);animation-timing-function:linear,ease-in-out;
+  animation-iteration-count:infinite;animation-direction:var(--dir),alternate;animation-delay:0s,var(--bd);
+  animation-play-state:paused}
+.s7 .w{animation-play-state:running}
+.w svg{display:block;width:100%;flex:none}
+.w .fill{flex:1}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes bob{from{translate:0 -5px}to{translate:0 5px}}
+
+/* Refleksi */
+.refl{position:absolute;left:50%;top:7dvh;width:var(--W);margin-left:calc(var(--W)/-2);opacity:0;transition:opacity 1.8s ease}
+.s8 .refl{opacity:.78}
+.flip{transform:scaleY(-1)}
+.refl svg{display:block;width:100%;height:auto;animation:rbob 5.5s ease-in-out infinite alternate;animation-play-state:paused}
+.s8 .refl svg{animation-play-state:running}
+@keyframes rbob{from{translate:0 -9px}to{translate:0 9px}}
+
+/* Ikan */
+.fish{position:absolute;left:24%;top:calc(5dvh + 28px);width:32px;height:16px;opacity:0;margin:-8px 0 0 -16px}
+
+/* Enter */
+.enter{position:absolute;left:50%;bottom:max(5dvh,calc(env(safe-area-inset-bottom,0px) + 20px));translate:-50% 14px;
+  opacity:0;pointer-events:none;display:flex;align-items:center;gap:.7rem;padding:.85rem 1.5rem .85rem 1.8rem;
+  border-radius:999px;border:1px solid rgba(206,196,255,.45);
+  background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(150,140,230,.1));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f3eeff;
+  font:500 1.15rem/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.08em;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:opacity 1.2s ease,translate 1.2s ease,background .4s,border-color .4s,transform .3s}
+.enter.show{opacity:1;translate:-50% 0;pointer-events:auto}
+.enter:hover{border-color:rgba(232,224,255,.85);background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(160,150,240,.18))}
+.enter svg{width:18px;height:18px;transition:transform .3s ease}
+.enter:hover svg{transform:translateX(4px)}
+.enter:active{transform:scale(.96)}
+.enter:focus-visible{outline:2px solid #d9d0ff;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.star{animation:none;opacity:.6}}
+/* ===== SleepSense (tema malam, menyatu dengan splash) ===== */
+html.app-on,html.app-on body{height:auto;overflow:auto}
+.app{display:none;position:relative;min-height:100dvh;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);
+  opacity:0;transition:opacity 1.2s ease;
+  --navy:#f1ecff;--blue:#b7a6ff;--gold:#f1d79c;--ink:#dfe4ff;--muted:#a3accf;--line:rgba(190,180,255,.18);--shadow:0 18px 50px rgba(2,4,30,.5)}
+html.app-on .app{display:block}
+.app.in{opacity:1}
+.app::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(60% 40% at 85% 0%,rgba(150,130,240,.22),transparent 70%),
+  radial-gradient(50% 35% at 8% 12%,rgba(255,228,170,.09),transparent 70%),
+  linear-gradient(180deg,#050a24 0%,#0a1240 45%,#161b57 80%,#1d1c63 100%)}
+.wrap{width:min(1080px,92%);margin:auto;padding:30px 0 calc(56px + env(safe-area-inset-bottom,0px))}
+.app header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;color:var(--navy);letter-spacing:.02em}
+.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(241,215,156,.12);
+  border:1px solid rgba(241,215,156,.3);color:var(--gold);font-size:22px}
+.tag{color:#cfc6ff;background:rgba(183,166,255,.12);border:1px solid rgba(183,166,255,.25);padding:8px 13px;border-radius:999px;font-size:11px;font-weight:600}
+.hero{margin-bottom:23px}
+.eyebrow{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.04em}
+.app h1,.app h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;color:var(--navy)}
+.app h1{margin:8px 0;font-size:clamp(34px,8vw,54px);line-height:1.08}
+.intro{color:var(--muted);max-width:650px;line-height:1.7}
+.panel{background:rgba(18,26,86,.55);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:var(--shadow);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}
+.app h2{margin:0;font-size:24px}
+.small{color:var(--muted);font-size:12px}
+.input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.slider-card{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:18px;padding:17px}
+.slider-title{font-size:14px;font-weight:600;min-height:40px;color:var(--ink)}
+.value{font-family:'Cormorant Garamond',Georgia,serif;color:var(--gold);font-size:34px;font-weight:600;margin:8px 0 13px}
+.value small{font-family:'Segoe UI',system-ui,sans-serif;color:var(--muted);font-weight:400}
+input[type=range]{width:100%;accent-color:#b7a6ff;cursor:pointer}
+.range-labels{display:flex;justify-content:space-between;color:#8791bb;font-size:11px;margin-top:4px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.result-card{border-radius:20px;padding:20px;background:linear-gradient(135deg,rgba(70,80,180,.32),rgba(120,95,210,.2));border:1px solid var(--line)}
+.result-card h3{margin:0 0 15px;color:var(--navy);font-size:15px;font-weight:600}
+.score-row{display:flex;align-items:center;gap:18px}
+.ring{--p:0;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;flex:none;position:relative;
+  background:conic-gradient(var(--gold) calc(var(--p)*1%),rgba(255,255,255,.12) 0);filter:drop-shadow(0 0 10px rgba(241,215,156,.18))}
+.ring::before{content:"";position:absolute;inset:8px;background:#1a2268;border-radius:50%}
+.ring strong{position:relative;color:#fff;font-size:20px}
+.category{font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;color:var(--navy);font-weight:600;margin-bottom:4px}
+.result-note{color:var(--muted);font-size:12px;line-height:1.5}
+.bar-track{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:10px 0}
+.bar-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#f1d79c,#b7a6ff);transition:width .25s}
+.impact-title{margin:27px 0 13px}
+.impact-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.impact{border:1px solid var(--line);background:rgba(255,255,255,.045);padding:16px;border-radius:16px}
+.impact .emoji{font-size:22px}
+.impact b{display:block;margin:8px 0 4px;color:var(--navy);font-size:14px}
+.impact span{color:var(--muted);font-size:12px;line-height:1.5}
+.tips{margin-top:16px;background:rgba(130,215,195,.08);border:1px solid rgba(150,225,205,.25);border-radius:18px;padding:18px}
+.tips h3{margin:0 0 8px;color:#a6e6d4;font-size:15px}
+.tips p{margin:0;color:#bcd9d3;font-size:13px;line-height:1.65}
+.notice{margin-top:17px;color:#8e98c0;font-size:11px;line-height:1.65}
+.app footer{text-align:center;color:#7f89b5;font-size:11px;margin-top:24px}
+@media(max-width:760px){.input-grid{grid-template-columns:1fr}.slider-title{min-height:0}.results{grid-template-columns:1fr}.impact-grid{grid-template-columns:repeat(2,1fr)}.app header{align-items:flex-start}}
+@media(max-width:390px){.panel{padding:17px}}
+
+
+/* ===== Logo bulan, tombol, penutup, kursor ===== */
+.logo{cursor:pointer;transition:box-shadow .3s,background .3s}
+.logo:hover{background:rgba(241,215,156,.2);box-shadow:0 0 18px rgba(241,215,156,.3)}
+.logo:focus-visible{outline:2px solid #d9d0ff;outline-offset:3px}
+.pill{display:inline-flex;align-items:center;gap:.7rem;padding:.85rem 1.5rem .85rem 1.8rem;border-radius:999px;
+  border:1px solid rgba(206,196,255,.45);background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(150,140,230,.1));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#f3eeff;font:500 1.15rem/1 'Cormorant Garamond',Georgia,serif;
+  letter-spacing:.08em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .4s,border-color .4s,transform .3s}
+.pill:hover{border-color:rgba(232,224,255,.85);background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(160,150,240,.18))}
+.pill svg{width:18px;height:18px;transition:transform .3s}
+.pill:hover svg{transform:translateX(4px)}
+.pill:active{transform:scale(.96)}
+.pill:focus-visible{outline:2px solid #d9d0ff;outline-offset:4px}
+.finish{display:flex;justify-content:center;margin-top:30px}
+
+.closing{position:fixed;inset:0;z-index:50;display:none;overflow:hidden;background:#02041a;color:#f1ecff;opacity:0;transition:opacity 1.2s ease}
+.closing.on{opacity:1}
+html.closing-on{overflow:hidden}
+.cbg{position:absolute;inset:0;background:radial-gradient(70% 40% at 50% 100%,rgba(190,160,255,.35),transparent 70%),
+  linear-gradient(180deg,#060b2b 0%,#101a58 42%,#27287a 72%,#4a3f94 100%)}
+.cstars{position:absolute;inset:0;opacity:0;transition:opacity 2.2s ease .3s}
+.closing.on .cstars{opacity:1}
+.cshoot{position:absolute;top:14%;left:78%;width:110px;height:1.5px;background:linear-gradient(90deg,transparent,#fff4d6);
+  transform:rotate(152deg);opacity:0;animation:shoot 9s ease-in infinite 3.5s}
+@keyframes shoot{0%{opacity:0;translate:0 0}2%{opacity:1}9%,100%{opacity:0;translate:-260px 140px}}
+.cmain{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px 20dvh;text-align:center}
+.cmoon{position:relative;width:clamp(130px,36vw,190px);aspect-ratio:1;opacity:0;translate:0 26px;
+  transition:opacity 1.6s ease .5s,translate 2s cubic-bezier(.2,.7,.2,1) .5s}
+.cfloat{position:absolute;inset:0;animation:cfloat 7s ease-in-out infinite alternate}
+@keyframes cfloat{to{transform:translateY(-8px)}}
+.cfloat svg{position:relative;display:block;width:100%;height:100%;filter:drop-shadow(0 0 18px rgba(255,228,170,.45))}
+.chalo{position:absolute;inset:-70%;background:radial-gradient(circle,rgba(255,232,175,.2),rgba(150,130,240,.1) 40%,transparent 66%)}
+.cring{position:absolute;left:50%;top:50%;width:170%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  border:1px solid rgba(206,196,255,.2);animation:cpulse 6s ease-in-out infinite}
+.cring.r2{width:235%;border-color:rgba(206,196,255,.1);animation-delay:-3s}
+@keyframes cpulse{50%{scale:1.05;opacity:.5}}
+.cname{margin:30px 0 0;font:600 clamp(40px,10vw,64px)/1.05 'Cormorant Garamond',Georgia,serif;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff6dc,#cdbdf5);-webkit-background-clip:text;background-clip:text;color:transparent;
+  opacity:0;translate:0 14px;transition:opacity 1.4s ease 1.3s,translate 1.4s ease 1.3s}
+.cline{margin:12px 0 0;max-width:30ch;font:14px/1.7 'Segoe UI',system-ui,sans-serif;color:#b9c0e6;
+  opacity:0;translate:0 10px;transition:opacity 1.4s ease 1.8s,translate 1.4s ease 1.8s}
+.cexit{margin-top:34px;opacity:0;translate:0 10px;
+  transition:opacity 1.2s ease 2.4s,translate 1.2s ease 2.4s,background .4s,border-color .4s,transform .3s}
+.closing.on .cmoon,.closing.on .cname,.closing.on .cline,.closing.on .cexit{opacity:1;translate:0 0}
+.csea{position:absolute;left:0;right:0;bottom:0;height:30dvh;opacity:0;translate:0 40px;transition:opacity 1.8s ease .8s,translate 2.2s ease .8s}
+.closing.on .csea{opacity:1;translate:0 0}
+.closing .w{animation-play-state:running}
+.closing.bye .cbg,.closing.bye .cstars,.closing.bye .cmain,.closing.bye .csea{opacity:0;transition:opacity 1.2s ease}
+
+.cur{position:fixed;left:0;top:0;z-index:99999;pointer-events:none;display:none;width:0;height:0;font-size:26px;line-height:1;transition:opacity .2s}
+html.has-cursor .cur{display:block}
+html.has-cursor,html.has-cursor *{cursor:none!important}
+.cur.hide{opacity:0}
+.cur.tapfx{display:block}
+.cur .face{position:absolute;left:0;top:0;translate:-50% -50%;display:block;animation:breathe 3.2s ease-in-out infinite;filter:drop-shadow(0 2px 6px rgba(5,10,36,.55))}
+@keyframes breathe{50%{transform:scale(1.08) translateY(1px)}}
+.cur .z{position:absolute;left:8px;top:-22px;font:italic 600 11px/1 'Cormorant Garamond',Georgia,serif;color:#e6dcff;opacity:0;animation:zfloat 2.8s ease-in infinite}
+.cur .z.z2{left:14px;animation-delay:1.4s}
+@keyframes zfloat{0%{opacity:0;translate:0 6px;scale:.7}30%{opacity:.9}100%{opacity:0;translate:6px -12px;scale:1.2}}
+.cur.awake .z{display:none}
+.cur.awake .face{animation:wake .85s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes wake{0%{transform:scale(1) rotate(0)}22%{transform:scale(1.7) rotate(-14deg)}45%{transform:scale(1.35) rotate(10deg)}70%{transform:scale(1.5) rotate(-5deg)}100%{transform:scale(1.3) rotate(0)}}
+.cur.settle .face{animation:settle .4s ease-out}
+@keyframes settle{from{transform:scale(1.3)}to{transform:scale(1)}}
+.cur .wring{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(241,215,156,.85);animation:wring .65s ease-out forwards}
+@keyframes wring{from{transform:scale(.3);opacity:1}to{transform:scale(2.3);opacity:0}}
+.cur .spark{position:absolute;left:0;top:0;font-style:normal;font-size:12px;color:#f6dfa2;text-shadow:0 0 6px rgba(241,215,156,.8)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gold" x1=".3" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#fff2c9"/><stop offset=".5" stop-color="#f1d79c"/><stop offset="1" stop-color="#c9b8f0"/>
+    </linearGradient>
+    <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9b8f0"/><stop offset="1" stop-color="#fff0c4"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <rect width="200" height="200" fill="#fff"/><circle cx="136" cy="76" r="78" fill="#000"/>
+    </mask>
+    <symbol id="crescent" viewBox="0 0 200 200"><circle cx="100" cy="100" r="82" fill="url(#gold)" mask="url(#cut)"/></symbol>
+  </defs>
+</svg>
+
+<main class="stage" id="stage">
+  <div class="stars" id="stars"></div>
+
+  <div class="moon">
+    <div class="orbit">
+      <svg viewBox="-200 -200 400 400" aria-hidden="true">
+        <g transform="rotate(-18)">
+          <ellipse rx="190" ry="62" fill="none" stroke="rgba(206,196,255,.26)" stroke-width="1.2"/>
+          <ellipse id="trail" rx="190" ry="62" fill="none" stroke="rgba(236,230,255,.7)" stroke-width="1.6"
+                   stroke-linecap="round" pathLength="100" stroke-dasharray="20 80"/>
+          <g id="d1"><circle r="8" fill="rgba(220,205,255,.25)"/><circle r="2.8" fill="#fff6d8"/></g>
+          <g id="d2"><circle r="6" fill="rgba(220,205,255,.2)"/><circle r="2" fill="#e6dcff"/></g>
+        </g>
+      </svg>
+    </div>
+    <div class="disc"><div class="halo"></div><svg viewBox="0 0 200 200"><use href="#crescent"/></svg></div>
+  </div>
+
+  <div class="sea" id="sea">
+    <svg class="fish" id="fish" viewBox="0 0 32 16" aria-hidden="true">
+      <path d="M7 8 L0 2 Q2 8 0 14Z" fill="url(#fg)"/>
+      <path d="M4 8 C10 1 22 1 30 8 C22 15 10 15 4 8Z" fill="url(#fg)"/>
+      <circle cx="24" cy="6.6" r="1" fill="#2a2a70"/>
+    </svg>
+    <div class="refl" id="refl"><div class="flip"><svg viewBox="0 0 200 200"><use href="#crescent"/></svg></div></div>
+  </div>
+
+  <button class="enter" id="enter" type="button">Enter
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+</main>
+
+<div class="app" id="app">
+<main class="wrap">
+  <header>
+    <div class="brand"><div class="logo" id="logo" role="button" tabindex="0" aria-label="Kembali ke splash">☾</div><span>SleepSense</span></div>
+    <div class="tag">EDUKASI KUALITAS TIDUR</div>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">Kenali pola istirahatmu</div>
+    <h1>Bagaimana kualitas tidurmu?</h1>
+    <p class="intro">Atur tiga indikator di bawah untuk melihat simulasi skor kualitas tidur dan gambaran kebiasaan yang dapat mendukung istirahat lebih baik.</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Atur indikator</h2><span class="small">Geser untuk mengubah nilai</span></div>
+    <div class="input-grid">
+      <div class="slider-card">
+        <div class="slider-title">Waktu penggunaan gadget</div>
+        <div class="value"><span id="gadgetValue">4</span> <small style="font-size:13px">jam/hari</small></div>
+        <input id="gadget" type="range" min="0" max="16" step=".5" value="4">
+        <div class="range-labels"><span>0 jam</span><span>16 jam</span></div>
+      </div>
+      <div class="slider-card">
+        <div class="slider-title">Waktu tidur</div>
+        <div class="value"><span id="sleepValue">8</span> <small style="font-size:13px">jam/malam</small></div>
+        <input id="sleep" type="range" min="0" max="12" step=".5" value="8">
+        <div class="range-labels"><span>0 jam</span><span>12 jam</span></div>
+      </div>
+      <div class="slider-card">
+        <div class="slider-title">Intensitas cahaya biru (perkiraan)</div>
+        <div class="value"><span id="blueValue">40</span> <small style="font-size:13px">%</small></div>
+        <input id="blue" type="range" min="0" max="100" step="1" value="40">
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+    </div>
+    <div class="results">
+      <div class="result-card">
+        <h3>Skor kualitas tidur</h3>
+        <div class="score-row">
+          <div class="ring" id="qualityRing"><strong id="qualityScore">80%</strong></div>
+          <div>
+            <div class="category" id="qualityCategory">Baik</div>
+            <div class="result-note" id="qualityText">Simulasi berdasarkan tiga indikator yang dipilih.</div>
+          </div>
+        </div>
+      </div>
+      <div class="result-card">
+        <h3>Indeks pendukung melatonin</h3>
+        <div class="score-row">
+          <div class="ring" id="melatoninRing"><strong id="melatoninScore">60%</strong></div>
+          <div style="flex:1">
+            <div class="category" id="melatoninCategory">Simulasi</div>
+            <div class="result-note">Bukan pengukuran kadar hormon melatonin dalam tubuh.</div>
+          </div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="melatoninBar"></div></div>
+      </div>
+    </div>
+    <h2 class="impact-title">Dampak yang berkaitan dengan kualitas tidur</h2>
+    <div class="impact-grid">
+      <div class="impact"><div class="emoji">❤️</div><b>Jantung</b><span id="heartText">Tidur cukup mendukung kesehatan jantung.</span></div>
+      <div class="impact"><div class="emoji">🌬️</div><b>Laju napas</b><span id="breathText">Pola tidur teratur mendukung proses istirahat tubuh.</span></div>
+      <div class="impact"><div class="emoji">⚡</div><b>Energi</b><span id="energyText">Istirahat cukup membantu menjaga energi.</span></div>
+      <div class="impact"><div class="emoji">🧠</div><b>Tingkat kebugaran</b><span id="fitnessText">Tidur berkualitas membantu pemulihan dan konsentrasi.</span></div>
+    </div>
+    <div class="tips">
+      <h3>💡 Tips untuk tidur lebih baik</h3>
+      <p id="tipText">Usahakan jadwal tidur dan bangun yang konsisten. Kurangi penggunaan gadget menjelang waktu tidur dan buat kamar lebih nyaman.</p>
+    </div>
+    <p class="notice"><b>Catatan penelitian:</b> Persentase pada halaman ini adalah simulasi edukatif dengan rumus contoh, bukan hasil pemeriksaan medis atau pengukuran hormon. Bobot rumus perlu disesuaikan dan divalidasi menggunakan metode serta referensi penelitian yang digunakan dalam penelitianmu. Intensitas cahaya biru juga bukan pengukuran paparan aktual dari layar.</p>
+  </section>
+  <div class="finish"><button class="pill" id="finish" type="button">Selesai <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+  <footer>SleepSense · Website edukasi kualitas tidur</footer>
+</main>
+</div>
+
+
+<section class="closing" id="closing" aria-hidden="true">
+  <div class="cbg"></div><div class="cstars" id="cstars"></div><div class="cshoot"></div>
+  <div class="cmain">
+    <div class="cmoon"><div class="cring"></div><div class="cring r2"></div><div class="cfloat"><div class="chalo"></div><svg viewBox="0 0 200 200"><use href="#crescent"/></svg></div></div>
+    <h2 class="cname">SleepSense</h2>
+    <p class="cline">Terima kasih sudah singgah. Selamat beristirahat.</p>
+    <button class="pill cexit" id="exit" type="button">Keluar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9"/></svg></button>
+  </div>
+  <div class="csea" id="csea"></div>
+</section>
+<div class="cur" id="cur" aria-hidden="true"><span class="face">😴</span><i class="z">z</i><i class="z z2">z</i></div>
+
+<script>
+(() => {
+  const enterApp = () => {
+    stage.style.display = 'none';
+    document.documentElement.classList.add('app-on');
+    const a = document.getElementById('app'); void a.offsetWidth;
+    a.classList.add('in'); scrollTo(0, 0);
+  };
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), sea = $('#sea'), fish = $('#fish'), refl = $('#refl'), btn = $('#enter');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const k = reduce ? .4 : 1;
+  stage.style.setProperty('--k', k);
+
+  // Bintang
+  const stars = $('#stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('i'); s.className = 'star';
+    const z = Math.random() < .12 ? 2.6 : 1 + Math.random() * 1.2;
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*62}%;width:${z}px;height:${z}px;` +
+      `--d:${2+Math.random()*4}s;--dl:${-Math.random()*5}s;` + (z > 2 ? 'box-shadow:0 0 6px rgba(220,215,255,.8);' : '');
+    stars.appendChild(s);
+  }
+
+  // Lapisan gelombang
+  const layers = [
+    {top:1, h:56, seg:300, amp:12, fill:'#2a3a92', op:.4, dr:'26s', dir:'normal', bo:'5.5s', bd:'0s'},
+    {top:5, h:64, seg:200, amp:14, fill:'#1c2874', op:.3, dr:'19s', dir:'reverse', bo:'4.6s', bd:'-1.5s'},
+    {top:34, h:72, seg:150, amp:12, fill:'#0f1750', op:.22, dr:'14s', dir:'normal', bo:'4s', bd:'-2.2s'}
+  ];
+  const els = layers.map(L => {
+    const base = L.amp + 6, n = 1200 / L.seg;
+    let d = `M0 ${base} Q${L.seg/2} ${base-L.amp} ${L.seg} ${base}`;
+    for (let i = 1; i < n; i++) d += ` T${(i+1)*L.seg} ${base}`;
+    const el = document.createElement('div'); el.className = 'w';
+    el.style.cssText = `top:${L.top}dvh;--dr:${L.dr};--dir:${L.dir};--bo:${L.bo};--bd:${L.bd}`;
+    el.innerHTML = `<svg viewBox="0 0 1200 ${L.h}" preserveAspectRatio="none" style="height:${L.h}px">` +
+      `<path d="${d} V${L.h} H0Z" fill="${L.fill}"/>` +
+      `<path d="${d}" fill="none" stroke="rgba(196,184,255,${L.op})" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>` +
+      `<div class="fill" style="background:${L.fill}"></div>`;
+    return el;
+  });
+  sea.insertBefore(els[0], fish);
+  sea.insertBefore(els[1], refl);
+  sea.appendChild(els[2]);
+
+  // Rotasi orbit (titik cahaya + garis terang mengelilingi bulan)
+  const trail = $('#trail'), d1 = $('#d1'), d2 = $('#d2');
+  const RX = 190, RY = 62;
+  let rot = false, t0 = 0;
+  function spin(ts) {
+    if (!t0) t0 = ts;
+    const f = ((ts - t0) / 10000) % 1, th = f * Math.PI * 2;
+    d1.setAttribute('transform', `translate(${RX*Math.cos(th)} ${RY*Math.sin(th)})`);
+    d2.setAttribute('transform', `translate(${RX*Math.cos(th+Math.PI)} ${RY*Math.sin(th+Math.PI)})`);
+    trail.setAttribute('stroke-dashoffset', -(((f - .2) % 1 + 1) % 1) * 100);
+    requestAnimationFrame(spin);
+  }
+  d1.setAttribute('transform', `translate(${RX} 0)`);
+  d2.setAttribute('transform', `translate(${-RX} 0)`);
+
+  // Ikan: melompat satu kali
+  function jumpFish(done) {
+    const dx = Math.min(stage.clientWidth * .3, 130), h = Math.min(innerHeight * .14, 120), depth = 34, N = 28, kf = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, x = dx * t, y = depth - (depth + h) * 4 * t * (1 - t);
+      const ang = Math.atan2(-(depth + h) * 4 * (1 - 2 * t), dx) * 180 / Math.PI;
+      kf.push({transform: `translate(${x}px,${y}px) rotate(${ang}deg)`, opacity: 1});
+    }
+    const a = fish.animate(kf, {duration: 1700 * k, easing: 'linear', fill: 'forwards'});
+    a.onfinish = () => { fish.style.display = 'none'; done(); };
+  }
+
+  // Timeline berurutan
+  const at = (s, fn) => setTimeout(fn, s * 1000 * k);
+  const ph = n => stage.classList.add('s' + n);
+  const play = () => {
+  ph(0);
+  at(.3, () => ph(1));                       // 1. bulan muncul
+  at(1.6, () => ph(2));                      // 2. dilatasi
+  at(4.6, () => ph(3));                      // 3. orbit muncul
+  at(6.3, () => { if (!rot) { rot = true; requestAnimationFrame(spin); } }); // 4. rotasi
+  at(8.2, () => ph(5));                      // 5. translasi ke atas
+  at(11.6, () => ph(6));                     // 6. laut muncul
+  at(14.3, () => ph(7));                     // 7. gelombang bergerak
+  at(14.8, () => ph(8));                     // 8. refleksi
+  at(16.6, () => jumpFish(() => at(.5, () => btn.classList.add('show')))); // 9-10. ikan lalu Enter
+  };
+  play();
+  window.lunaraReplay = () => {
+    stage.style.display = 'none'; void stage.offsetWidth;
+    stage.className = 'stage'; btn.classList.remove('show');
+    fish.getAnimations().forEach(a => a.cancel()); fish.style.display = '';
+    document.documentElement.classList.remove('app-on');
+    stage.style.display = ''; void stage.offsetWidth; play();
+  };
+
+  btn.addEventListener('click', () => {
+    if (stage.classList.contains('leave')) return;
+    stage.classList.add('leave');
+    setTimeout(enterApp, 900);
+  });
+})();
+</script>
+
+<script>
+  const gadget = document.getElementById('gadget');
+  const sleep = document.getElementById('sleep');
+  const blue = document.getElementById('blue');
+
+  function category(score) {
+    if (score >= 90) return 'Sangat baik';
+    if (score >= 75) return 'Baik';
+    if (score >= 60) return 'Cukup';
+    if (score >= 40) return 'Kurang';
+    return 'Buruk';
+  }
+
+  function update() {
+    const g = Number(gadget.value);
+    const s = Number(sleep.value);
+    const b = Number(blue.value);
+
+    document.getElementById('gadgetValue').textContent = g;
+    document.getElementById('sleepValue').textContent = s;
+    document.getElementById('blueValue').textContent = b;
+
+    // Rumus contoh untuk prototipe, belum tervalidasi.
+    const sleepPart = Math.max(0, 100 - Math.abs(s - 9) * 20);
+    const gadgetPart = Math.max(0, 100 - (g / 16) * 100);
+    const bluePart = 100 - b;
+
+    const quality = Math.round(sleepPart * 0.60 + gadgetPart * 0.20 + bluePart * 0.20);
+    const melatonin = Math.round(100 - b);
+
+    document.getElementById('qualityScore').textContent = quality + '%';
+    document.getElementById('qualityCategory').textContent = category(quality);
+    document.getElementById('qualityRing').style.setProperty('--p', quality);
+    document.getElementById('qualityText').textContent = 'Kategori simulasi: ' + category(quality) + '.';
+    document.getElementById('melatoninScore').textContent = melatonin + '%';
+    document.getElementById('melatoninRing').style.setProperty('--p', melatonin);
+    document.getElementById('melatoninCategory').textContent = category(melatonin);
+    document.getElementById('melatoninBar').style.width = melatonin + '%';
+
+    const good = quality >= 75;
+
+    document.getElementById('heartText').textContent = good
+      ? 'Durasi tidur yang cukup mendukung kesehatan jantung.'
+      : 'Perbaiki kebiasaan tidur untuk mendukung kesehatan jantung.';
+    document.getElementById('breathText').textContent = good
+      ? 'Istirahat yang cukup mendukung proses pemulihan tubuh.'
+      : 'Jadwal tidur teratur membantu tubuh mendapatkan istirahat.';
+    document.getElementById('energyText').textContent = good
+      ? 'Tidur cukup membantu menjaga energi untuk beraktivitas.'
+      : 'Kurang tidur dapat membuat tubuh terasa lebih mudah lelah.';
+    document.getElementById('fitnessText').textContent = good
+      ? 'Tidur berkualitas mendukung pemulihan dan konsentrasi.'
+      : 'Perbaikan pola tidur dapat membantu kebugaran sehari-hari.';
+
+    let tip = 'Pertahankan jadwal tidur dan bangun yang konsisten. Kurangi layar menjelang tidur dan ciptakan suasana kamar yang nyaman.';
+    if (s < 8) {
+      tip = 'Waktu tidur pada simulasi ini masih di bawah kisaran anjuran umum remaja. Coba atur waktu istirahat lebih awal secara bertahap.';
+    } else if (g >= 6) {
+      tip = 'Coba beri jeda dari gadget sebelum tidur. Letakkan perangkat agak jauh dan lakukan kegiatan santai sebelum beristirahat.';
+    } else if (b >= 60) {
+      tip = 'Kurangi paparan layar menjelang waktu tidur dan gunakan pencahayaan kamar yang nyaman.';
+    }
+    document.getElementById('tipText').textContent = tip;
+  }
+
+  [gadget, sleep, blue].forEach(input => { input.addEventListener('input', update); });
+  update();
+</script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const app = $('app'), logo = $('logo'), closing = $('closing'), finish = $('finish'), exit = $('exit');
+
+  // Logo bulan -> kembali ke splash
+  let busy = false;
+  const toSplash = () => {
+    if (busy) return; busy = true; app.classList.remove('in');
+    setTimeout(() => { scrollTo(0, 0); window.lunaraReplay(); busy = false; }, 1200);
+  };
+  logo.addEventListener('click', toSplash);
+  logo.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toSplash(); } });
+
+  // Penutup: bintang + laut
+  const cs = $('cstars');
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement('i'); s.className = 'star';
+    const z = Math.random() < .12 ? 2.6 : 1 + Math.random() * 1.2;
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*70}%;width:${z}px;height:${z}px;--d:${2+Math.random()*4}s;--dl:${-Math.random()*5}s;` + (z > 2 ? 'box-shadow:0 0 6px rgba(220,215,255,.8);' : '');
+    cs.appendChild(s);
+  }
+  [{top:4,h:56,seg:300,amp:10,fill:'#26307f',op:.45,dr:'30s',dir:'normal',bo:'6s',bd:'0s'},
+   {top:11,h:64,seg:200,amp:12,fill:'#1a2370',op:.32,dr:'22s',dir:'reverse',bo:'5s',bd:'-1s'},
+   {top:18,h:72,seg:150,amp:12,fill:'#0e1550',op:.22,dr:'16s',dir:'normal',bo:'4.2s',bd:'-2s'}].forEach(L => {
+    const base = L.amp + 6, n = 1200 / L.seg;
+    let d = `M0 ${base} Q${L.seg/2} ${base-L.amp} ${L.seg} ${base}`;
+    for (let i = 1; i < n; i++) d += ` T${(i+1)*L.seg} ${base}`;
+    const el = document.createElement('div'); el.className = 'w';
+    el.style.cssText = `top:${L.top}dvh;--dr:${L.dr};--dir:${L.dir};--bo:${L.bo};--bd:${L.bd}`;
+    el.innerHTML = `<svg viewBox="0 0 1200 ${L.h}" preserveAspectRatio="none" style="height:${L.h}px"><path d="${d} V${L.h} H0Z" fill="${L.fill}"/><path d="${d}" fill="none" stroke="rgba(196,184,255,${L.op})" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg><div class="fill" style="background:${L.fill}"></div>`;
+    $('csea').appendChild(el);
+  });
+
+  // Buka penutup, keluar
+  let leaving = false;
+  finish.addEventListener('click', () => {
+    closing.style.display = 'block'; closing.setAttribute('aria-hidden', 'false');
+    void closing.offsetWidth; closing.classList.add('on'); root.classList.add('closing-on');
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && closing.classList.contains('on') && !leaving) {
+      closing.classList.remove('on'); root.classList.remove('closing-on');
+      setTimeout(() => { if (!closing.classList.contains('on')) closing.style.display = 'none'; }, 1250);
+    }
+  });
+  exit.addEventListener('click', () => {
+    if (leaving) return; leaving = true; closing.classList.add('bye');
+    setTimeout(() => {
+      try { window.close(); } catch (e) {}
+      setTimeout(() => { location.replace('about:blank'); }, 500);
+    }, 1400);
+  });
+
+  // Efek ketuk (HP / layar sentuh): 😴 muncul di titik ketukan, bangun, lalu hilang
+  const burst = host => {
+    const r = document.createElement('i'); r.className = 'wring'; host.appendChild(r); setTimeout(() => r.remove(), 700);
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement('i'); sp.className = 'spark'; sp.textContent = '✦'; host.appendChild(sp);
+      const a = i / 6 * Math.PI * 2 + Math.random() * .5, d = 26 + Math.random() * 14;
+      sp.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) scale(1)`, opacity: 0 }],
+        { duration: 620, easing: 'ease-out' }).onfinish = () => sp.remove();
+    }
+  };
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    const t = document.createElement('div'); t.className = 'cur tapfx hide';
+    t.innerHTML = '<span class="face">😴</span><i class="z">z</i>';
+    t.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
+    document.body.appendChild(t); void t.offsetWidth; t.classList.remove('hide');
+    const f = t.querySelector('.face');
+    setTimeout(() => { f.textContent = '😲'; t.classList.add('awake'); burst(t); }, 260);
+    setTimeout(() => t.classList.add('hide'), 1150);
+    setTimeout(() => t.remove(), 1450);
+  }, { passive: true });
+
+  // Kursor emoji (laptop saja)
+  if (!matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const cur = $('cur'), face = cur.querySelector('.face');
+  let tx = -100, ty = -100, x = -100, y = -100, on = false, t1, t2;
+  const loop = () => { x += (tx - x) * .38; y += (ty - y) * .38; cur.style.transform = `translate3d(${x}px,${y}px,0)`; requestAnimationFrame(loop); };
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    tx = e.clientX; ty = e.clientY; cur.classList.remove('hide');
+    if (!on) { on = true; x = tx; y = ty; root.classList.add('has-cursor'); requestAnimationFrame(loop); }
+  }, { passive: true });
+  root.addEventListener('mouseleave', () => cur.classList.add('hide'));
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || !on) return;
+    clearTimeout(t1); clearTimeout(t2);
+    cur.classList.remove('settle'); cur.classList.remove('awake'); void cur.offsetWidth;
+    face.textContent = '😲'; cur.classList.add('awake');
+    const r = document.createElement('i'); r.className = 'wring'; cur.appendChild(r); setTimeout(() => r.remove(), 700);
+    for (let i = 0; i < 6; i++) {
+      const sp = document.createElement('i'); sp.className = 'spark'; sp.textContent = '✦'; cur.appendChild(sp);
+      const a = i / 6 * Math.PI * 2 + Math.random() * .5, d = 26 + Math.random() * 14;
+      sp.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${Math.cos(a)*d}px),calc(-50% + ${Math.sin(a)*d}px)) scale(1)`, opacity: 0 }],
+        { duration: 620, easing: 'ease-out' }).onfinish = () => sp.remove();
+    }
+    t1 = setTimeout(() => { cur.classList.remove('awake'); cur.classList.add('settle'); face.textContent = '😴'; }, 1000);
+    t2 = setTimeout(() => cur.classList.remove('settle'), 1450);
+  });
+})();
+</script>
+</body>
+</html>
